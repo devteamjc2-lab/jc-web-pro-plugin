@@ -1,0 +1,424 @@
+/**
+ * ===== Google Search From Any Location =====
+ * Shortcode: [google_location_search]
+ * Paste at the END of your (child) theme's functions.php. Do not add another opening PHP tag.
+ * Remove any older version of this code first, otherwise you will get a "Cannot redeclare function" error.
+ *
+ * Example:
+ * [google_location_search brand="JC Web Pros" cta_text="Contact Our Team" cta_url="/contact"]
+ */
+function glsl_shortcode( $atts ) {
+    $atts = shortcode_atts(
+        array(
+            'title'     => 'Google Search From Any Location',
+            'subtitle'  => 'See the Google results people see in any country, state or city.',
+            'brand'     => '',
+            'cta_title' => 'Want a Detailed In-Depth SEO & Local Ranking Audit?',
+            'cta_desc'  => 'Contact our senior team for complete site optimization, local SEO and high-converting website design.',
+            'cta_text'  => '',
+            'cta_url'   => '#',
+        ),
+        $atts,
+        'google_location_search'
+    );
+
+    // 35 countries: code => canonical name (used for Google's uule param).
+    $countries = array(
+        'us' => 'United States', 'ca' => 'Canada', 'gb' => 'United Kingdom', 'au' => 'Australia',
+        'in' => 'India', 'nz' => 'New Zealand', 'ie' => 'Ireland', 'za' => 'South Africa',
+        'de' => 'Germany', 'fr' => 'France', 'es' => 'Spain', 'it' => 'Italy',
+        'nl' => 'Netherlands', 'be' => 'Belgium', 'ch' => 'Switzerland', 'at' => 'Austria',
+        'se' => 'Sweden', 'no' => 'Norway', 'dk' => 'Denmark', 'fi' => 'Finland',
+        'pl' => 'Poland', 'pt' => 'Portugal', 'br' => 'Brazil', 'mx' => 'Mexico',
+        'ar' => 'Argentina', 'jp' => 'Japan', 'kr' => 'South Korea', 'sg' => 'Singapore',
+        'ae' => 'United Arab Emirates', 'sa' => 'Saudi Arabia', 'tr' => 'Turkey',
+        'id' => 'Indonesia', 'ph' => 'Philippines', 'my' => 'Malaysia', 'th' => 'Thailand',
+    );
+
+    // Google domain used for each country (shown in the summary and used in the generated links).
+    $domains = array(
+        'us' => 'google.com', 'ca' => 'google.ca', 'gb' => 'google.co.uk', 'au' => 'google.com.au',
+        'in' => 'google.co.in', 'nz' => 'google.co.nz', 'ie' => 'google.ie', 'za' => 'google.co.za',
+        'de' => 'google.de', 'fr' => 'google.fr', 'es' => 'google.es', 'it' => 'google.it',
+        'nl' => 'google.nl', 'be' => 'google.be', 'ch' => 'google.ch', 'at' => 'google.at',
+        'se' => 'google.se', 'no' => 'google.no', 'dk' => 'google.dk', 'fi' => 'google.fi',
+        'pl' => 'google.pl', 'pt' => 'google.pt', 'br' => 'google.com.br', 'mx' => 'google.com.mx',
+        'ar' => 'google.com.ar', 'jp' => 'google.co.jp', 'kr' => 'google.co.kr', 'sg' => 'google.com.sg',
+        'ae' => 'google.ae', 'sa' => 'google.com.sa', 'tr' => 'google.com.tr',
+        'id' => 'google.co.id', 'ph' => 'google.com.ph', 'my' => 'google.com.my', 'th' => 'google.co.th',
+    );
+
+    $languages = array(
+        'en' => 'English', 'es' => 'Spanish', 'fr' => 'French', 'de' => 'German',
+        'pt' => 'Portuguese', 'it' => 'Italian', 'hi' => 'Hindi', 'ja' => 'Japanese',
+        'ko' => 'Korean', 'ar' => 'Arabic', 'tr' => 'Turkish', 'nl' => 'Dutch',
+        'pl' => 'Polish', 'id' => 'Indonesian',
+    );
+
+    static $uid = 0;
+    $uid++;
+    $GLOBALS['glsl_used'] = true;
+    $id = 'glsl-' . $uid;
+
+    ob_start();
+
+    if ( 1 === $uid ) {
+        glsl_print_assets();
+    }
+    ?>
+    <div class="glsl-wrap" id="<?php echo esc_attr( $id ); ?>">
+        <div class="glsl-card">
+
+            <div class="glsl-head">
+                <h2>
+                    <?php echo esc_html( $atts['title'] ); ?>
+                    <?php if ( $atts['brand'] ) : ?>
+                        by <span class="glsl-grad"><?php echo esc_html( $atts['brand'] ); ?></span>
+                    <?php endif; ?>
+                </h2>
+                <p><?php echo esc_html( $atts['subtitle'] ); ?></p>
+                <div class="glsl-chips">
+                    <span>Free · no account</span><span>35 countries</span><span>City &amp; state targeting</span><span>Search + local results</span><span>No VPN needed</span>
+                </div>
+            </div>
+
+            <!-- ============ VIEW 1: FORM ============ -->
+            <div class="glsl-view-form">
+                <div class="glsl-tabs" role="tablist">
+                    <button type="button" class="glsl-tab is-active" data-mode="search"><i class="fa-solid fa-magnifying-glass"></i> Google Search</button>
+                    <button type="button" class="glsl-tab" data-mode="maps"><i class="fa-solid fa-location-dot"></i> Google Maps</button>
+                </div>
+
+                <form class="glsl-form" autocomplete="off">
+                    <div class="glsl-inputbar">
+                        <span class="glsl-ic"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <input type="text" class="glsl-keyword" placeholder="e.g. plumber near me" required>
+                    </div>
+
+                    <div class="glsl-grid">
+                        <div class="glsl-field">
+                            <label>Country</label>
+                            <select class="glsl-country">
+                                <?php foreach ( $countries as $code => $name ) : ?>
+                                    <option value="<?php echo esc_attr( $code ); ?>" data-name="<?php echo esc_attr( $name ); ?>" data-domain="<?php echo esc_attr( $domains[ $code ] ); ?>"><?php echo esc_html( $name ); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="glsl-field">
+                            <label>City <em>optional</em></label>
+                            <input type="text" class="glsl-city" placeholder="e.g. Plano">
+                        </div>
+                        <div class="glsl-field">
+                            <label>State / Province <em>optional</em></label>
+                            <input type="text" class="glsl-state" list="<?php echo esc_attr( $id ); ?>-states" placeholder="e.g. Texas">
+                            <datalist id="<?php echo esc_attr( $id ); ?>-states"></datalist>
+                        </div>
+                        <div class="glsl-field">
+                            <label>Language</label>
+                            <select class="glsl-lang">
+                                <?php foreach ( $languages as $code => $name ) : ?>
+                                    <option value="<?php echo esc_attr( $code ); ?>"><?php echo esc_html( $name ); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <p class="glsl-hint">Use just the <b>City</b> when the name is unique (e.g. "Plano"). For names shared with a state, like "New York", fill in <b>City + State</b>.</p>
+
+                    <div class="glsl-actions">
+                        <button type="submit" class="glsl-btn">Generate Search Links →</button>
+                    </div>
+                </form>
+
+                <div class="glsl-error" style="display:none"></div>
+            </div>
+
+            <!-- ============ VIEW 2: RESULT PAGES ============ -->
+            <div class="glsl-view-result" style="display:none">
+                <div class="glsl-summary">
+                    <div><span>Keyword</span><b data-s="kw"></b></div>
+                    <div><span>Search</span><b data-s="mode"></b></div>
+                    <div><span>Location</span><b data-s="loc"></b></div>
+                    <div><span>Language</span><b data-s="lang"></b></div>
+                </div>
+
+                <div class="glsl-rp-label">Result Pages</div>
+                <div class="glsl-pages"></div>
+
+                <div class="glsl-urlbox">
+                    <span>Generated link (selected page)</span>
+                    <div class="glsl-url"></div>
+                    <button type="button" class="glsl-copy">Copy link</button>
+                </div>
+
+                <p class="glsl-note">The location line at the bottom of the Google results page may say "Unknown" or show your real area. That line comes from your IP address and does not affect the results. To confirm targeting, try "coffee shop near me" and check that the local results match your chosen location.</p>
+
+                <div class="glsl-rbtns">
+                    <button type="button" class="glsl-edit">Edit Search</button>
+                    <button type="button" class="glsl-new">New Search</button>
+                </div>
+            </div>
+
+            <?php if ( $atts['cta_text'] ) : ?>
+                <div class="glsl-cta">
+                    <h3><?php echo esc_html( $atts['cta_title'] ); ?></h3>
+                    <p><?php echo esc_html( $atts['cta_desc'] ); ?></p>
+                    <a href="<?php echo esc_url( $atts['cta_url'] ); ?>" class="glsl-cta-btn"><i class="fa-solid fa-paper-plane"></i> <?php echo esc_html( $atts['cta_text'] ); ?></a>
+                </div>
+            <?php endif; ?>
+
+            <p class="glsl-foot">No sign-up needed. Results open directly on Google.</p>
+        </div>
+    </div>
+    <?php
+    return ob_get_clean();
+}
+add_shortcode( 'google_location_search', 'glsl_shortcode' );
+
+/**
+ * States / provinces / regions per country (code => "A|B|C").
+ * Countries without an entry (e.g. Singapore) get a disabled state dropdown.
+ * Names are the English names Google uses in its canonical location list.
+ */
+function glsl_get_states() {
+    $raw = array(
+        'us' => "Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|District of Columbia|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming",
+        'ca' => "Alberta|British Columbia|Manitoba|New Brunswick|Newfoundland and Labrador|Northwest Territories|Nova Scotia|Nunavut|Ontario|Prince Edward Island|Quebec|Saskatchewan|Yukon",
+        'gb' => "England|Scotland|Wales|Northern Ireland",
+        'au' => "New South Wales|Victoria|Queensland|Western Australia|South Australia|Tasmania|Australian Capital Territory|Northern Territory",
+        'in' => "Andhra Pradesh|Arunachal Pradesh|Assam|Bihar|Chhattisgarh|Goa|Gujarat|Haryana|Himachal Pradesh|Jharkhand|Karnataka|Kerala|Madhya Pradesh|Maharashtra|Manipur|Meghalaya|Mizoram|Nagaland|Odisha|Punjab|Rajasthan|Sikkim|Tamil Nadu|Telangana|Tripura|Uttar Pradesh|Uttarakhand|West Bengal|Delhi|Chandigarh|Puducherry|Jammu and Kashmir|Ladakh|Andaman and Nicobar Islands|Dadra and Nagar Haveli and Daman and Diu|Lakshadweep",
+        'nz' => "Northland|Auckland|Waikato|Bay of Plenty|Gisborne|Hawke's Bay|Taranaki|Manawatu-Wanganui|Wellington|Tasman|Nelson|Marlborough|West Coast|Canterbury|Otago|Southland",
+        'ie' => "Carlow|Cavan|Clare|Cork|Donegal|Dublin|Galway|Kerry|Kildare|Kilkenny|Laois|Leitrim|Limerick|Longford|Louth|Mayo|Meath|Monaghan|Offaly|Roscommon|Sligo|Tipperary|Waterford|Westmeath|Wexford|Wicklow",
+        'za' => "Eastern Cape|Free State|Gauteng|KwaZulu-Natal|Limpopo|Mpumalanga|North West|Northern Cape|Western Cape",
+        'de' => "Baden-Wurttemberg|Bavaria|Berlin|Brandenburg|Bremen|Hamburg|Hesse|Lower Saxony|Mecklenburg-Vorpommern|North Rhine-Westphalia|Rhineland-Palatinate|Saarland|Saxony|Saxony-Anhalt|Schleswig-Holstein|Thuringia",
+        'fr' => "Auvergne-Rhone-Alpes|Bourgogne-Franche-Comte|Brittany|Centre-Val de Loire|Corsica|Grand Est|Hauts-de-France|Ile-de-France|Normandy|Nouvelle-Aquitaine|Occitanie|Pays de la Loire|Provence-Alpes-Cote d'Azur",
+        'es' => "Andalusia|Aragon|Asturias|Balearic Islands|Basque Country|Canary Islands|Cantabria|Castile and Leon|Castilla-La Mancha|Catalonia|Extremadura|Galicia|La Rioja|Madrid|Murcia|Navarre|Valencia",
+        'it' => "Abruzzo|Aosta Valley|Apulia|Basilicata|Calabria|Campania|Emilia-Romagna|Friuli-Venezia Giulia|Lazio|Liguria|Lombardy|Marche|Molise|Piedmont|Sardinia|Sicily|Trentino-Alto Adige|Tuscany|Umbria|Veneto",
+        'nl' => "Drenthe|Flevoland|Friesland|Gelderland|Groningen|Limburg|North Brabant|North Holland|Overijssel|South Holland|Utrecht|Zeeland",
+        'be' => "Flanders|Wallonia|Brussels",
+        'ch' => "Aargau|Appenzell Ausserrhoden|Appenzell Innerrhoden|Basel-Landschaft|Basel-Stadt|Bern|Fribourg|Geneva|Glarus|Graubunden|Jura|Lucerne|Neuchatel|Nidwalden|Obwalden|Schaffhausen|Schwyz|Solothurn|St. Gallen|Thurgau|Ticino|Uri|Valais|Vaud|Zug|Zurich",
+        'at' => "Burgenland|Carinthia|Lower Austria|Upper Austria|Salzburg|Styria|Tyrol|Vorarlberg|Vienna",
+        'se' => "Blekinge|Dalarna|Gavleborg|Gotland|Halland|Jamtland|Jonkoping|Kalmar|Kronoberg|Norrbotten|Orebro|Ostergotland|Skane|Sodermanland|Stockholm|Uppsala|Varmland|Vasterbotten|Vasternorrland|Vastmanland|Vastra Gotaland",
+        'no' => "Agder|Akershus|Buskerud|Finnmark|Innlandet|More og Romsdal|Nordland|Oslo|Ostfold|Rogaland|Telemark|Troms|Trondelag|Vestfold|Vestland",
+        'dk' => "Capital Region of Denmark|Central Denmark Region|North Denmark Region|Region Zealand|Region of Southern Denmark",
+        'fi' => "Aland|Central Finland|Central Ostrobothnia|Kainuu|Kanta-Hame|Kymenlaakso|Lapland|North Karelia|North Ostrobothnia|North Savo|Ostrobothnia|Paijat-Hame|Pirkanmaa|Satakunta|South Karelia|South Ostrobothnia|South Savo|Southwest Finland|Uusimaa",
+        'pl' => "Greater Poland Voivodeship|Kuyavian-Pomeranian Voivodeship|Lesser Poland Voivodeship|Lodz Voivodeship|Lower Silesian Voivodeship|Lublin Voivodeship|Lubusz Voivodeship|Masovian Voivodeship|Opole Voivodeship|Podlaskie Voivodeship|Pomeranian Voivodeship|Silesian Voivodeship|Subcarpathian Voivodeship|Swietokrzyskie Voivodeship|Warmian-Masurian Voivodeship|West Pomeranian Voivodeship",
+        'pt' => "Aveiro|Azores|Beja|Braga|Braganca|Castelo Branco|Coimbra|Evora|Faro|Guarda|Leiria|Lisbon|Madeira|Portalegre|Porto|Santarem|Setubal|Viana do Castelo|Vila Real|Viseu",
+        'br' => "Acre|Alagoas|Amapa|Amazonas|Bahia|Ceara|Distrito Federal|Espirito Santo|Goias|Maranhao|Mato Grosso|Mato Grosso do Sul|Minas Gerais|Para|Paraiba|Parana|Pernambuco|Piaui|Rio de Janeiro|Rio Grande do Norte|Rio Grande do Sul|Rondonia|Roraima|Santa Catarina|Sao Paulo|Sergipe|Tocantins",
+        'mx' => "Aguascalientes|Baja California|Baja California Sur|Campeche|Chiapas|Chihuahua|Coahuila|Colima|Durango|Guanajuato|Guerrero|Hidalgo|Jalisco|Mexico City|Mexico State|Michoacan|Morelos|Nayarit|Nuevo Leon|Oaxaca|Puebla|Queretaro|Quintana Roo|San Luis Potosi|Sinaloa|Sonora|Tabasco|Tamaulipas|Tlaxcala|Veracruz|Yucatan|Zacatecas",
+        'ar' => "Buenos Aires|Buenos Aires City|Catamarca|Chaco|Chubut|Cordoba|Corrientes|Entre Rios|Formosa|Jujuy|La Pampa|La Rioja|Mendoza|Misiones|Neuquen|Rio Negro|Salta|San Juan|San Luis|Santa Cruz|Santa Fe|Santiago del Estero|Tierra del Fuego|Tucuman",
+        'jp' => "Hokkaido|Aomori|Iwate|Miyagi|Akita|Yamagata|Fukushima|Ibaraki|Tochigi|Gunma|Saitama|Chiba|Tokyo|Kanagawa|Niigata|Toyama|Ishikawa|Fukui|Yamanashi|Nagano|Gifu|Shizuoka|Aichi|Mie|Shiga|Kyoto|Osaka|Hyogo|Nara|Wakayama|Tottori|Shimane|Okayama|Hiroshima|Yamaguchi|Tokushima|Kagawa|Ehime|Kochi|Fukuoka|Saga|Nagasaki|Kumamoto|Oita|Miyazaki|Kagoshima|Okinawa",
+        'kr' => "Seoul|Busan|Daegu|Incheon|Gwangju|Daejeon|Ulsan|Sejong|Gyeonggi|Gangwon|North Chungcheong|South Chungcheong|North Jeolla|South Jeolla|North Gyeongsang|South Gyeongsang|Jeju",
+        'ae' => "Abu Dhabi|Dubai|Sharjah|Ajman|Umm Al Quwain|Ras Al Khaimah|Fujairah",
+        'sa' => "Riyadh|Makkah|Madinah|Eastern Province|Asir|Tabuk|Qassim|Hail|Jazan|Najran|Al Bahah|Northern Borders|Al Jawf",
+        'tr' => "Adana|Adiyaman|Afyonkarahisar|Agri|Aksaray|Amasya|Ankara|Antalya|Ardahan|Artvin|Aydin|Balikesir|Bartin|Batman|Bayburt|Bilecik|Bingol|Bitlis|Bolu|Burdur|Bursa|Canakkale|Cankiri|Corum|Denizli|Diyarbakir|Duzce|Edirne|Elazig|Erzincan|Erzurum|Eskisehir|Gaziantep|Giresun|Gumushane|Hakkari|Hatay|Igdir|Isparta|Istanbul|Izmir|Kahramanmaras|Karabuk|Karaman|Kars|Kastamonu|Kayseri|Kilis|Kirikkale|Kirklareli|Kirsehir|Kocaeli|Konya|Kutahya|Malatya|Manisa|Mardin|Mersin|Mugla|Mus|Nevsehir|Nigde|Ordu|Osmaniye|Rize|Sakarya|Samsun|Sanliurfa|Siirt|Sinop|Sirnak|Sivas|Tekirdag|Tokat|Trabzon|Tunceli|Usak|Van|Yalova|Yozgat|Zonguldak",
+        'id' => "Aceh|North Sumatra|West Sumatra|Riau|Riau Islands|Jambi|South Sumatra|Bangka Belitung Islands|Bengkulu|Lampung|Jakarta|Banten|West Java|Central Java|Yogyakarta|East Java|Bali|West Nusa Tenggara|East Nusa Tenggara|West Kalimantan|Central Kalimantan|South Kalimantan|East Kalimantan|North Kalimantan|North Sulawesi|Gorontalo|Central Sulawesi|West Sulawesi|South Sulawesi|Southeast Sulawesi|Maluku|North Maluku|Papua|West Papua",
+        'ph' => "Metro Manila|Abra|Albay|Batangas|Benguet|Bohol|Bulacan|Cagayan|Camarines Sur|Capiz|Cavite|Cebu|Davao del Norte|Davao del Sur|Ilocos Norte|Ilocos Sur|Iloilo|Isabela|Laguna|La Union|Leyte|Misamis Oriental|Negros Occidental|Negros Oriental|Nueva Ecija|Palawan|Pampanga|Pangasinan|Quezon|Rizal|South Cotabato|Tarlac|Zambales|Zamboanga del Sur",
+        'my' => "Johor|Kedah|Kelantan|Malacca|Negeri Sembilan|Pahang|Penang|Perak|Perlis|Sabah|Sarawak|Selangor|Terengganu|Kuala Lumpur|Labuan|Putrajaya",
+        'th' => "Amnat Charoen|Ang Thong|Bangkok|Bueng Kan|Buriram|Chachoengsao|Chai Nat|Chaiyaphum|Chanthaburi|Chiang Mai|Chiang Rai|Chonburi|Chumphon|Kalasin|Kamphaeng Phet|Kanchanaburi|Khon Kaen|Krabi|Lampang|Lamphun|Loei|Lopburi|Mae Hong Son|Maha Sarakham|Mukdahan|Nakhon Nayok|Nakhon Pathom|Nakhon Phanom|Nakhon Ratchasima|Nakhon Sawan|Nakhon Si Thammarat|Nan|Narathiwat|Nong Bua Lamphu|Nong Khai|Nonthaburi|Pathum Thani|Pattani|Phang Nga|Phatthalung|Phayao|Phetchabun|Phetchaburi|Phichit|Phitsanulok|Phra Nakhon Si Ayutthaya|Phrae|Phuket|Prachinburi|Prachuap Khiri Khan|Ranong|Ratchaburi|Rayong|Roi Et|Sa Kaeo|Sakon Nakhon|Samut Prakan|Samut Sakhon|Samut Songkhram|Saraburi|Satun|Sing Buri|Sisaket|Songkhla|Sukhothai|Suphan Buri|Surat Thani|Surin|Tak|Trang|Trat|Ubon Ratchathani|Udon Thani|Uthai Thani|Uttaradit|Yala|Yasothon",
+    );
+    $out = array();
+    foreach ( $raw as $code => $list ) {
+        $out[ $code ] = explode( '|', $list );
+    }
+    return $out;
+}
+
+/**
+ * CSS (printed once per page, only when the shortcode is used).
+ */
+function glsl_print_assets() {
+    ?>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+    .glsl-wrap{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#0f172a;max-width:1100px;margin:30px auto;padding:0 12px;box-sizing:border-box}
+    .glsl-wrap *{box-sizing:border-box}
+    .glsl-card{background:#fff;border:1px solid #ece9f5;border-radius:28px;padding:36px 36px 28px;box-shadow:0 10px 40px rgba(15,23,42,.05)}
+    .glsl-head{text-align:center;margin-bottom:26px}
+    .glsl-head h2{margin:0 0 10px;font-size:34px;line-height:1.2;font-weight:800;color:#0f172a}
+    .glsl-grad{background:linear-gradient(90deg,#e8b230,#ef6a45);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+    .glsl-head p{margin:0 0 14px;color:#64748b;font-size:15px}
+    .glsl-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+    .glsl-chips span{font-size:12px;font-weight:700;color:#475569;background:#f8fafc;border:1px solid #ece9f5;border-radius:999px;padding:6px 14px}
+    .glsl-chips span:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#ef9a2f;margin-right:7px;vertical-align:middle}
+
+    .glsl-tabs{display:flex;gap:10px;margin-bottom:16px}
+    .glsl-tab{flex:1;border:1px solid #eceef3;background:#f8fafc;color:#475569;font-weight:700;font-size:14px;padding:12px;border-radius:14px;cursor:pointer;transition:.2s}
+    .glsl-tab.is-active{background:linear-gradient(135deg,#e8b230,#ef6a45);color:#fff;border-color:transparent;box-shadow:0 8px 20px rgba(239,106,69,.25)}
+    .glsl-tab i{margin-right:6px}
+    .glsl-inputbar{display:flex;align-items:center;gap:10px;border:1px solid #ece9f5;border-radius:18px;padding:8px;background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.04)}
+    .glsl-ic{padding:0 8px 0 12px;font-size:15px;color:#ef6a45}
+    .glsl-inputbar input{flex:1;border:1px solid #eef0f4;background:#f8fafc;border-radius:12px;padding:14px;font-size:15px;outline:none;min-width:0}
+    .glsl-btn{border:0;cursor:pointer;color:#fff;font-weight:700;font-size:14px;padding:15px 26px;border-radius:14px;background:linear-gradient(135deg,#e8b230,#ef6a45);box-shadow:0 8px 20px rgba(239,106,69,.28);white-space:nowrap;transition:.2s}
+    .glsl-btn:hover{transform:translateY(-1px);opacity:.95}
+    .glsl-actions{display:flex;justify-content:flex-end;margin-top:18px}
+    .glsl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+    .glsl-field label{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b;margin-bottom:6px}
+    .glsl-field label em{font-style:normal;text-transform:none;letter-spacing:0;font-weight:600;color:#94a3b8;margin-left:4px}
+    .glsl-field input,.glsl-field select{width:100%;border:1px solid #eef0f4;background:#f8fafc;border-radius:12px;padding:13px 12px;font-size:14px;outline:none;color:#0f172a}
+    .glsl-field input:focus,.glsl-field select:focus,.glsl-inputbar input:focus{border-color:#ef6a45;background:#fff}
+    .glsl-field select:disabled{opacity:.6;cursor:not-allowed}
+    .glsl-hint{margin:14px 0 0;font-size:12.5px;color:#64748b}
+    .glsl-error{margin-top:16px;background:#fff1f2;border:1px solid #fecdd3;color:#be123c;padding:12px 16px;border-radius:12px;font-size:14px}
+
+    /* result view */
+    .glsl-summary{display:grid;grid-template-columns:repeat(4,1fr);background:#f8fafc;border:1px solid #ece9f5;border-radius:18px;overflow:hidden}
+    .glsl-summary>div{padding:16px 20px;border-right:1px solid #ece9f5;min-width:0}
+    .glsl-summary>div:last-child{border-right:0}
+    .glsl-summary span{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;margin-bottom:4px}
+    .glsl-summary b{font-size:14px;word-break:break-word}
+    .glsl-rp-label{margin:22px 0 10px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
+    .glsl-pages{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+    .glsl-page{display:block;text-align:center;text-decoration:none;font-weight:700;font-size:14px;color:#0f172a;background:#fff;border:1.5px solid #e2e5ec;border-radius:14px;padding:14px 8px;cursor:pointer;transition:.15s}
+    .glsl-page:hover{border-color:#ef6a45;color:#ef6a45}
+    .glsl-page.is-active{background:linear-gradient(135deg,#e8b230,#ef6a45);border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(239,106,69,.25)}
+    .glsl-pages.is-single{grid-template-columns:1fr}
+    .glsl-urlbox{margin-top:16px;border:1px solid #ece9f5;border-radius:16px;padding:14px 16px;background:#f8fafc}
+    .glsl-urlbox span{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;margin-bottom:6px}
+    .glsl-url{font-size:12px;color:#475569;word-break:break-all;margin-bottom:10px;max-height:80px;overflow:auto}
+    .glsl-copy{cursor:pointer;font-size:12px;font-weight:700;padding:8px 16px;border-radius:10px;border:1px solid #e2e5ec;background:#fff;color:#ef6a45}
+    .glsl-note{margin:14px 0 0;font-size:12.5px;color:#64748b;line-height:1.55}
+    .glsl-rbtns{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+    .glsl-edit,.glsl-new{cursor:pointer;font-weight:700;font-size:14px;padding:13px 24px;border-radius:14px}
+    .glsl-edit{background:#fff;color:#0f172a;border:1px solid #e2e5ec}
+    .glsl-new{background:linear-gradient(135deg,#e8b230,#ef6a45);color:#fff;border:0;box-shadow:0 8px 20px rgba(239,106,69,.25)}
+
+    .glsl-cta{margin-top:28px;text-align:center;color:#fff;border-radius:24px;padding:38px 24px;background:linear-gradient(135deg,#e8b230 0%,#ef6a45 60%,#f0604d 100%);box-shadow:0 14px 34px rgba(239,106,69,.25)}
+    .glsl-cta h3{margin:0 0 10px;font-size:25px;color:#fff}
+    .glsl-cta p{margin:0 auto 20px;max-width:560px;font-size:15px;opacity:.95}
+    .glsl-cta-btn{display:inline-block;background:#fff;color:#ef4d3d;font-weight:700;padding:15px 34px;border-radius:999px;text-decoration:none;font-size:14px}
+    .glsl-cta-btn i{margin-right:6px}
+    .glsl-foot{text-align:center;color:#94a3b8;font-size:12px;margin:22px 0 0}
+    @media(max-width:860px){.glsl-grid,.glsl-summary{grid-template-columns:repeat(2,1fr)}.glsl-summary>div:nth-child(2){border-right:0}.glsl-summary>div:nth-child(-n+2){border-bottom:1px solid #ece9f5}.glsl-pages{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:560px){.glsl-card{padding:22px 16px}.glsl-head h2{font-size:25px}.glsl-inputbar{flex-wrap:wrap}.glsl-inputbar input{flex:1 1 100%}.glsl-ic{display:none}.glsl-btn{width:100%}.glsl-grid{grid-template-columns:1fr}.glsl-pages{grid-template-columns:repeat(2,1fr)}.glsl-rbtns{flex-direction:column}}
+    </style>
+    <?php
+}
+
+/**
+ * The JS is printed in wp_footer so that WordPress content filters cannot touch it
+ * (they convert a literal & into &#038; inside post content, which breaks the generated Google URLs).
+ */
+function glsl_footer_script() {
+    if ( empty( $GLOBALS['glsl_used'] ) ) {
+        return;
+    }
+    ?>
+    <script>
+    (function(){
+      var AMP=String.fromCharCode(38); // WordPress filters can corrupt a literal ampersand in inline JS
+      var STATES=<?php echo wp_json_encode( glsl_get_states() ); ?>; // country code => list of states
+      var KEY='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+      // Google "uule" from canonical name, e.g. "Plano,Texas,United States"
+      // Format: w+CAIQICI + <length char> + base64(name) (no "=" padding)
+      function uule(name){
+        var bytes=new TextEncoder().encode(name);
+        if(bytes.length>=KEY.length) return '';
+        var bin=''; bytes.forEach(function(b){bin+=String.fromCharCode(b);});
+        return 'w+CAIQICI'+KEY.charAt(bytes.length)+btoa(bin).replace(/=+$/,'');
+      }
+      function enc(s){return encodeURIComponent(s);}
+      function fix(u){return u.split('&#038;').join(AMP).split('&amp;').join(AMP).split('&#38;').join(AMP);}
+
+      window.glslInit=function(id){
+        var root=document.getElementById(id); if(!root) return;
+        var $=function(s){return root.querySelector(s);};
+        var mode='search';
+        var viewForm=$('.glsl-view-form'), viewRes=$('.glsl-view-result');
+        var currentUrl='';
+
+        // State / Province: free-text input with a suggestion list (datalist) that follows the selected country.
+        // The user can type any value, or click the arrow to pick from the list.
+        var countrySel=$('.glsl-country'), stateSel=$('.glsl-state'), stateList=$('datalist');
+        function fillStates(){
+          var list=STATES[countrySel.value]||[];
+          stateList.innerHTML='';
+          list.forEach(function(n){
+            var o=document.createElement('option'); o.value=n; stateList.appendChild(o);
+          });
+          stateSel.placeholder='e.g. '+(list.length?list[0]:'State');
+        }
+        countrySel.addEventListener('change',function(){ stateSel.value=''; fillStates(); });
+        fillStates();
+        function setUrl(u){ u=fix(u); currentUrl=u; $('.glsl-url').textContent=u; }
+        $('.glsl-copy').addEventListener('click',function(){
+          var b=this;
+          function done(){ b.textContent='Copied ✓'; setTimeout(function(){ b.textContent='Copy link'; },1500); }
+          if(navigator.clipboard){ navigator.clipboard.writeText(currentUrl).then(done,function(){ window.prompt('Copy link:',currentUrl); }); }
+          else { window.prompt('Copy link:',currentUrl); }
+        });
+
+        root.querySelectorAll('.glsl-tab').forEach(function(t){
+          t.addEventListener('click',function(){
+            root.querySelectorAll('.glsl-tab').forEach(function(x){x.classList.remove('is-active');});
+            t.classList.add('is-active'); mode=t.getAttribute('data-mode');
+          });
+        });
+
+        $('.glsl-form').addEventListener('submit',function(e){
+          e.preventDefault();
+          var kw=$('.glsl-keyword').value.trim();
+          var err=$('.glsl-error');
+          if(!kw){err.textContent='Please enter a keyword.';err.style.display='block';return;}
+          err.style.display='none';
+
+          var sel=$('.glsl-country'), cc=sel.value, country=sel.options[sel.selectedIndex].getAttribute('data-name'), domain=sel.options[sel.selectedIndex].getAttribute('data-domain')||'google.com';
+          var city=$('.glsl-city').value.trim(), state=$('.glsl-state').value.trim();
+          var lsel=$('.glsl-lang'), hl=lsel.value, langName=lsel.options[lsel.selectedIndex].text;
+
+          var parts=[]; if(city)parts.push(city); if(state)parts.push(state); parts.push(country);
+          var canonical=parts.join(','), human=parts.join(', ');
+          var u=uule(canonical);
+
+          // summary
+          $('[data-s="kw"]').textContent=kw;
+          $('[data-s="mode"]').textContent=(mode==='search'?'Google Search':'Google Maps');
+          $('[data-s="loc"]').textContent=human;
+          $('[data-s="lang"]').textContent=langName+' · '+domain;
+
+          var box=$('.glsl-pages'); box.innerHTML='';
+          var rpLabel=root.querySelector('.glsl-rp-label');
+
+          // Google Search and Google Maps both give 10 result pages.
+          // Maps mode is the same search link with udm=local appended (Google's local / maps results view).
+          rpLabel.textContent='Result Pages';
+          box.classList.remove('is-single');
+          for(var p=1;p<=10;p++){
+            (function(p){
+              var url='https://www.'+domain+'/search?q='+enc(kw)+AMP+'gl='+cc+AMP+'hl='+hl+AMP+'gws_rd=cr'+AMP+'pws=0'+(u?AMP+'uule='+u:'')+(p>1?AMP+'start='+((p-1)*10):'')+(mode==='maps'?AMP+'udm=local':'');
+              var a=document.createElement('a');
+              a.className='glsl-page'+(p===1?' is-active':'');
+              a.href=fix(url); a.target='_blank'; a.rel='noopener noreferrer';
+              a.textContent='Page '+p;
+              a.addEventListener('click',function(){
+                box.querySelectorAll('.glsl-page').forEach(function(x){x.classList.remove('is-active');});
+                a.classList.add('is-active');
+                setUrl(url);
+              });
+              if(p===1) setUrl(url);
+              box.appendChild(a);
+            })(p);
+          }
+
+          viewForm.style.display='none';
+          viewRes.style.display='block';
+        });
+
+        // Edit Search: go back, keep values
+        $('.glsl-edit').addEventListener('click',function(){
+          viewRes.style.display='none'; viewForm.style.display='block';
+        });
+        // New Search: go back, clear values
+        $('.glsl-new').addEventListener('click',function(){
+          $('.glsl-form').reset();
+          fillStates();
+          viewRes.style.display='none'; viewForm.style.display='block';
+          $('.glsl-keyword').focus();
+        });
+      };
+    })();
+      document.querySelectorAll('.glsl-wrap').forEach(function(el){ if(el.id) window.glslInit(el.id); });
+    </script>
+    <?php
+}
+add_action( 'wp_footer', 'glsl_footer_script', 99 );
